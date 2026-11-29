@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 # Import Tools and test helpers
-from custom_components.extended_openai_conversation_fork.functions import (
+from custom_components.extended_openai_conversation.functions import (
     NativeFunction,
     get_function,
 )

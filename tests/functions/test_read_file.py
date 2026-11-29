@@ -2,9 +2,7 @@
 
 import pytest
 
-from custom_components.extended_openai_conversation_fork.functions import (
-    ReadFileFunction,
-)
+from custom_components.extended_openai_conversation.functions import ReadFileFunction
 from tests.helpers import prepare_function_tool_from_yaml
 
 

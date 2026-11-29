@@ -2,7 +2,7 @@
 
 import pytest
 
-from custom_components.extended_openai_conversation_fork.functions import (
+from custom_components.extended_openai_conversation.functions import (
     BashFunction,
     get_function,
 )

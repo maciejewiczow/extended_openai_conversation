@@ -1,6 +1,6 @@
 """Tests for tool result handling across Home Assistant versions."""
 
-from custom_components.extended_openai_conversation.entity import (
+from custom_components.extended_openai_conversation_fork.entity import (
     _convert_content_to_param,
     _make_tool_result_content,
     _tool_result_data,

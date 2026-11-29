@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 # Import Tools and test helpers
-from custom_components.extended_openai_conversation.functions import RestFunction
+from custom_components.extended_openai_conversation_fork.functions import RestFunction
 from homeassistant.helpers.template import Template
 from tests.helpers import prepare_function_tool_from_yaml
 

@@ -1,7 +1,7 @@
 """Constants for the Extended OpenAI Conversation integration."""
 
-DOMAIN = "extended_openai_conversation"
-DEFAULT_NAME = "Extended OpenAI Conversation"
+DOMAIN = "extended_openai_conversation_fork"
+DEFAULT_NAME = "Extended OpenAI Conversation Fork"
 DEFAULT_CONVERSATION_NAME = "Extended OpenAI Conversation"
 DEFAULT_AI_TASK_NAME = "Extended OpenAI AI Task"
 

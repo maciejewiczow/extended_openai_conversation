@@ -6,6 +6,7 @@ import pytest
 
 # Import Tools and test helpers
 from custom_components.extended_openai_conversation.functions import ScrapeFunction
+from homeassistant.helpers.template import Template
 from tests.helpers import prepare_function_tool_from_yaml
 
 
@@ -16,6 +17,53 @@ class TestScrapeFunctionYaml:
     def function(self):
         """Create ScrapeFunction instance."""
         return ScrapeFunction()
+
+    async def test_context_in_sensor_and_result(
+        self, hass, function, exposed_entities, llm_context
+    ):
+        from bs4 import BeautifulSoup
+
+        llm_context.device_id = "device-123"
+        config = {
+            "resource_template": Template(
+                "https://example.com/{{ extended_openai_context.current_device_id }}",
+                hass,
+            ),
+            "sensor": [
+                {
+                    "select": "span",
+                    "name": Template(
+                        "sensor_{{ extended_openai_context.current_device_id | replace('-', '_') }}",
+                        hass,
+                    ),
+                    "value_template": Template(
+                        "{{ value }}|{{ extended_openai_context.exposed_entities[0].entity_id }}",
+                        hass,
+                    ),
+                }
+            ],
+            "value_template": Template(
+                "{{ sensor_device_123 }}|{{ extended_openai_context.current_device_id }}",
+                hass,
+            ),
+        }
+        with (
+            patch(
+                "custom_components.extended_openai_conversation.functions.web.rest.create_rest_data_from_config"
+            ) as create_rest,
+            patch(
+                "custom_components.extended_openai_conversation.functions.web.scrape.coordinator.ScrapeCoordinator"
+            ) as coordinator_class,
+        ):
+            create_rest.return_value = AsyncMock()
+            coordinator = AsyncMock()
+            coordinator.data = BeautifulSoup("<span>result</span>", "html.parser")
+            coordinator_class.return_value = coordinator
+            result = await function.execute(
+                hass, config, {}, llm_context, exposed_entities
+            )
+        assert config["resource"] == "https://example.com/device-123"
+        assert result == "result|light.living_room|device-123"
 
     async def test_execute_scrape_from_yaml(
         self, hass, function, exposed_entities, llm_context

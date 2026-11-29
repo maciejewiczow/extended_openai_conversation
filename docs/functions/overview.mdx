@@ -45,6 +45,30 @@ The `function` section defines how to execute the function:
 - **type**: Function type (see below)
 - Additional configuration specific to the function type
 
+### Template context
+
+Function templates and script sequences can use `extended_openai_context` to access
+the same request context as the agent prompt:
+
+- `extended_openai_context.current_device_id`: the current device ID, or `None` when no device is available.
+- `extended_openai_context.exposed_entities`: the list of exposed entity dictionaries.
+
+For example:
+
+```yaml
+function:
+  type: template
+  value_template: >-
+    Device: {{ extended_openai_context.current_device_id }}
+    Exposed entities: {{ extended_openai_context.exposed_entities | map(attribute='entity_id') | list }}
+```
+
+The namespace is available in template, script, bash, file, SQLite, REST, and scrape
+function templates, including functions within a composite. Static `spec` fields are
+not rendered as templates. Existing function arguments retain their names and values.
+If an argument or composite response variable is named `extended_openai_context`, it
+takes precedence and the request context is unavailable under that name for that call.
+
 ## Function Types
 
 <CardGroup cols={3}>

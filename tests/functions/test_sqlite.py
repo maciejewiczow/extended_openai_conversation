@@ -15,6 +15,21 @@ class TestSqliteFunctionYaml:
         """Create TemplateFunction instance."""
         return SqliteFunction()
 
+    async def test_context_in_query(
+        self, hass, function, temp_db_path, exposed_entities, llm_context
+    ):
+        llm_context.device_id = "device-123"
+        config = {
+            "db_url": f"file:{temp_db_path}",
+            "query": "SELECT '{{ extended_openai_context.current_device_id }}' AS device, "
+            "'{{ extended_openai_context.exposed_entities[0].entity_id }}' AS entity, "
+            "{{ 1 if is_exposed(exposed_entities[0].entity_id) else 0 }} AS exposed",
+        }
+        result = await function.execute(hass, config, {}, llm_context, exposed_entities)
+        assert result == [
+            {"device": "device-123", "entity": "light.living_room", "exposed": 1}
+        ]
+
     async def test_execute_sqlite_from_yaml(
         self, hass, function, temp_db_path, exposed_entities, llm_context
     ):

@@ -18,7 +18,7 @@ from ..const import (
     SHELL_OUTPUT_LIMIT,
     SHELL_TIMEOUT,
 )
-from .base import Function
+from .base import Function, get_template_arguments
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -93,14 +93,19 @@ class BashFunction(Function):
         exposed_entities,
     ):
         """Execute shell command with security controls."""
+        template_arguments = get_template_arguments(
+            arguments, llm_context, exposed_entities
+        )
         # Render command template
         command_template = function_config.get("command")
-        command = command_template.async_render(arguments, parse_result=False)
+        command = command_template.async_render(template_arguments, parse_result=False)
 
         # Render cwd template if provided
         cwd_template = function_config.get("cwd")
         if cwd_template:
-            cwd = Path(cwd_template.async_render(arguments, parse_result=False))
+            cwd = Path(
+                cwd_template.async_render(template_arguments, parse_result=False)
+            )
         else:
             cwd = self.get_working_dir(hass)
 

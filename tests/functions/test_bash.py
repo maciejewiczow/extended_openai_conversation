@@ -6,6 +6,7 @@ from custom_components.extended_openai_conversation.functions import (
     BashFunction,
     get_function,
 )
+from homeassistant.helpers.template import Template
 from tests.helpers import prepare_function_tool_from_yaml
 
 
@@ -16,6 +17,30 @@ class TestBashFunctionYaml:
     def function(self):
         """Create BashFunction instance."""
         return BashFunction()
+
+    async def test_context_in_command_and_cwd(
+        self, hass, function, exposed_entities, llm_context, tmp_path
+    ):
+        llm_context.device_id = "device-123"
+        (tmp_path / "device-123").mkdir()
+        function_config = {
+            "command": Template(
+                "printf '%s' '{{ extended_openai_context.exposed_entities[0].entity_id }}'",
+                hass,
+            ),
+            "cwd": Template(
+                "{{ root }}/{{ extended_openai_context.current_device_id }}", hass
+            ),
+        }
+        result = await function.execute(
+            hass,
+            function_config,
+            {"root": str(tmp_path)},
+            llm_context,
+            exposed_entities,
+        )
+        assert result["exit_code"] == 0
+        assert result["stdout"] == "light.living_room"
 
     async def test_list_directory_from_yaml(
         self, hass, function, exposed_entities, llm_context

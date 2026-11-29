@@ -25,7 +25,7 @@ from homeassistant.helpers import config_validation as cv, llm
 from homeassistant.helpers.template import Template
 
 from ..const import CONF_PAYLOAD_TEMPLATE
-from .base import Function
+from .base import Function, get_template_arguments
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -79,7 +79,10 @@ class RestFunction(Function):
         exposed_entities: list[dict[str, Any]],
     ) -> Any:
         """Execute REST API call."""
-        rest_data = get_rest_data(hass, function_config, arguments)
+        template_arguments = get_template_arguments(
+            arguments, llm_context, exposed_entities
+        )
+        rest_data = get_rest_data(hass, function_config, template_arguments)
 
         await rest_data.async_update()
         value = rest_data.data_without_xml()
@@ -87,7 +90,7 @@ class RestFunction(Function):
 
         if value is not None and value_template is not None:
             value = value_template.async_render_with_possible_json_value(
-                value, None, arguments
+                value, None, template_arguments
             )
 
         return value
@@ -116,7 +119,10 @@ class ScrapeFunction(Function):
         exposed_entities: list[dict[str, Any]],
     ) -> Any:
         """Execute web scraping."""
-        rest_data = get_rest_data(hass, function_config, arguments)
+        template_arguments = get_template_arguments(
+            arguments, llm_context, exposed_entities
+        )
+        rest_data = get_rest_data(hass, function_config, template_arguments)
         coordinator = scrape.coordinator.ScrapeCoordinator(
             hass,
             None,
@@ -126,16 +132,16 @@ class ScrapeFunction(Function):
         )
         await coordinator.async_refresh()
 
-        new_arguments = dict(arguments)
+        new_arguments = dict(template_arguments)
 
         for sensor_config in function_config["sensor"]:
             name: Template = sensor_config.get(CONF_NAME)
             value = self._async_update_from_rest_data(
-                coordinator.data, sensor_config, arguments
+                coordinator.data, sensor_config, template_arguments
             )
             new_arguments["value"] = value
             if name:
-                new_arguments[name.async_render()] = value
+                new_arguments[name.async_render(template_arguments)] = value
 
         result = new_arguments["value"]
         value_template = function_config.get(CONF_VALUE_TEMPLATE)

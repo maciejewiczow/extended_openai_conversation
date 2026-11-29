@@ -13,6 +13,23 @@ from homeassistant.helpers import llm
 from ..exceptions import EntityNotExposed, EntityNotFound, InvalidFunction
 
 
+def get_template_arguments(
+    arguments: dict[str, Any],
+    llm_context: llm.LLMContext | None,
+    exposed_entities: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Add request context to template variables without replacing arguments."""
+    template_arguments = arguments.copy()
+    template_arguments.setdefault(
+        "extended_openai_context",
+        {
+            "current_device_id": llm_context.device_id if llm_context else None,
+            "exposed_entities": exposed_entities,
+        },
+    )
+    return template_arguments
+
+
 class Function(ABC):
     def __init__(self, data_schema: vol.Schema = vol.Schema({})) -> None:
         """Initialize tool."""

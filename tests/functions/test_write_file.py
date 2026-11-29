@@ -2,7 +2,12 @@
 
 import pytest
 
-from custom_components.extended_openai_conversation.functions import WriteFileFunction
+from custom_components.extended_openai_conversation.functions import (
+    EditFileFunction,
+    ReadFileFunction,
+    WriteFileFunction,
+)
+from homeassistant.helpers.template import Template
 from tests.helpers import prepare_function_tool_from_yaml
 
 
@@ -13,6 +18,54 @@ class TestWriteFileFunctionYaml:
     def function(self):
         """Create WriteFileFunction instance."""
         return WriteFileFunction()
+
+    async def test_context_in_file_templates(
+        self, hass, function, exposed_entities, llm_context, tmp_path
+    ):
+        llm_context.device_id = "device-123"
+        directory = tmp_path / "device-123"
+        directory.mkdir()
+        arguments = {"root": str(tmp_path)}
+        path = Template(
+            "{{ root }}/{{ extended_openai_context.current_device_id }}/data.txt", hass
+        )
+        allow_dir = Template(
+            "{{ config_dir }}/{{ extended_openai_context.current_device_id }}", hass
+        )
+        common = {"path": path, "allow_dir": [allow_dir]}
+        result = await function.execute(
+            hass,
+            {
+                **common,
+                "content": Template(
+                    "{{ extended_openai_context.exposed_entities[0].entity_id }}", hass
+                ),
+            },
+            arguments,
+            llm_context,
+            exposed_entities,
+        )
+        assert result["success"] is True
+        result = await EditFileFunction().execute(
+            hass,
+            {
+                **common,
+                "old_text": Template(
+                    "{{ extended_openai_context.exposed_entities[0].entity_id }}", hass
+                ),
+                "new_text": Template(
+                    "{{ extended_openai_context.current_device_id }}", hass
+                ),
+            },
+            arguments,
+            llm_context,
+            exposed_entities,
+        )
+        assert result["success"] is True
+        result = await ReadFileFunction().execute(
+            hass, common, arguments, llm_context, exposed_entities
+        )
+        assert result["content"] == "device-123"
 
     async def test_write_file_success_from_yaml(
         self, hass, function, exposed_entities, llm_context, tmp_path

@@ -5,6 +5,7 @@ import pytest
 # Import Tools and test helpers
 from custom_components.extended_openai_conversation.functions import CompositeFunction
 from homeassistant.core import State
+from homeassistant.helpers.template import Template
 from tests.helpers import prepare_function_tool_from_yaml
 
 
@@ -15,6 +16,35 @@ class TestCompositeFunctionYaml:
     def function(self):
         """Create CompositeFunction instance."""
         return CompositeFunction()
+
+    async def test_context_and_result_name_collision(
+        self, hass, function, exposed_entities, llm_context
+    ):
+        llm_context.device_id = "device-123"
+        config = {
+            "sequence": [
+                {
+                    "type": "template",
+                    "value_template": Template(
+                        "{{ extended_openai_context.current_device_id }}", hass
+                    ),
+                    "response_variable": "extended_openai_context",
+                },
+                {
+                    "type": "template",
+                    "value_template": Template(
+                        "{{ extended_openai_context }}|{{ exposed_entities[0].entity_id }}",
+                        hass,
+                    ),
+                },
+            ]
+        }
+        arguments = {"exposed_entities": exposed_entities}
+        result = await function.execute(
+            hass, config, arguments, llm_context, exposed_entities
+        )
+        assert result == "device-123|light.living_room"
+        assert "extended_openai_context" not in arguments
 
     async def test_composite_from_yaml(
         self, hass, function, exposed_entities, llm_context

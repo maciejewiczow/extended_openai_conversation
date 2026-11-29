@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv, llm
 
-from .base import Function
+from .base import Function, get_template_arguments
 
 
 class TemplateFunction(Function):
@@ -33,6 +33,6 @@ class TemplateFunction(Function):
         exposed_entities: list[dict[str, Any]],
     ) -> Any:
         return function_config["value_template"].async_render(
-            arguments,
+            get_template_arguments(arguments, llm_context, exposed_entities),
             parse_result=function_config.get("parse_result", False),
         )

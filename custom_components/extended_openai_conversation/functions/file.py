@@ -18,7 +18,7 @@ from ..const import (
     DEFAULT_WORKING_DIRECTORY,
     FILE_READ_SIZE_LIMIT,
 )
-from .base import Function
+from .base import Function, get_template_arguments
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -118,10 +118,13 @@ class ReadFileFunction(FileFunction):
         exposed_entities,
     ):
         """Read file contents."""
+        template_arguments = get_template_arguments(
+            arguments, llm_context, exposed_entities
+        )
         path_template = function_config.get("path")
-        path_str = path_template.async_render(arguments, parse_result=False)
+        path_str = path_template.async_render(template_arguments, parse_result=False)
         allow_dirs = self._render_allow_dirs(
-            hass, function_config.get("allow_dir", []), arguments
+            hass, function_config.get("allow_dir", []), template_arguments
         )
 
         try:
@@ -175,12 +178,15 @@ class WriteFileFunction(FileFunction):
         exposed_entities,
     ):
         """Write content to file."""
+        template_arguments = get_template_arguments(
+            arguments, llm_context, exposed_entities
+        )
         path_template = function_config.get("path")
-        path_str = path_template.async_render(arguments, parse_result=False)
+        path_str = path_template.async_render(template_arguments, parse_result=False)
         content_template = function_config.get("content")
-        content = content_template.async_render(arguments, parse_result=False)
+        content = content_template.async_render(template_arguments, parse_result=False)
         allow_dirs = self._render_allow_dirs(
-            hass, function_config.get("allow_dir", []), arguments
+            hass, function_config.get("allow_dir", []), template_arguments
         )
 
         try:
@@ -228,14 +234,21 @@ class EditFileFunction(FileFunction):
         exposed_entities,
     ):
         """Edit file with find-and-replace."""
+        template_arguments = get_template_arguments(
+            arguments, llm_context, exposed_entities
+        )
         path_template = function_config.get("path")
-        path_str = path_template.async_render(arguments, parse_result=False)
+        path_str = path_template.async_render(template_arguments, parse_result=False)
         old_text_template = function_config.get("old_text")
-        old_text = old_text_template.async_render(arguments, parse_result=False)
+        old_text = old_text_template.async_render(
+            template_arguments, parse_result=False
+        )
         new_text_template = function_config.get("new_text")
-        new_text = new_text_template.async_render(arguments, parse_result=False)
+        new_text = new_text_template.async_render(
+            template_arguments, parse_result=False
+        )
         allow_dirs = self._render_allow_dirs(
-            hass, function_config.get("allow_dir", []), arguments
+            hass, function_config.get("allow_dir", []), template_arguments
         )
 
         try:

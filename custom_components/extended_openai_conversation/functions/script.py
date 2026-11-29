@@ -11,7 +11,7 @@ from homeassistant.helpers import llm
 from homeassistant.helpers.script import Script
 
 from ..const import DOMAIN
-from .base import Function
+from .base import Function, get_template_arguments
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,7 +39,12 @@ class ScriptFunction(Function):
         )
 
         context = llm_context.context if llm_context else None
-        result = await script.async_run(run_variables=arguments, context=context)
+        result = await script.async_run(
+            run_variables=get_template_arguments(
+                arguments, llm_context, exposed_entities
+            ),
+            context=context,
+        )
         if result is None:
             return "Success"
         return result.variables.get("_function_result", "Success")

@@ -6,6 +6,7 @@ import pytest
 
 # Import Tools and test helpers
 from custom_components.extended_openai_conversation.functions import RestFunction
+from homeassistant.helpers.template import Template
 from tests.helpers import prepare_function_tool_from_yaml
 
 
@@ -16,6 +17,36 @@ class TestRestFunctionYaml:
     def function(self):
         """Create RestFunction instance."""
         return RestFunction()
+
+    async def test_context_in_request_and_response(
+        self, hass, function, exposed_entities, llm_context
+    ):
+        llm_context.device_id = "device-123"
+        config = {
+            "resource_template": Template(
+                "https://example.com/{{ extended_openai_context.current_device_id }}",
+                hass,
+            ),
+            "payload_template": Template(
+                "{{ extended_openai_context.exposed_entities[0].entity_id }}", hass
+            ),
+            "value_template": Template(
+                "{{ value_json.answer }}|{{ extended_openai_context.current_device_id }}",
+                hass,
+            ),
+        }
+        with patch(
+            "custom_components.extended_openai_conversation.functions.web.rest.create_rest_data_from_config"
+        ) as create_rest:
+            rest_data = AsyncMock()
+            rest_data.data_without_xml = MagicMock(return_value='{"answer":"ok"}')
+            create_rest.return_value = rest_data
+            result = await function.execute(
+                hass, config, {}, llm_context, exposed_entities
+            )
+        assert config["resource"] == "https://example.com/device-123"
+        assert config["payload"] == "light.living_room"
+        assert result == "ok|device-123"
 
     async def test_execute_rest_from_yaml(
         self, hass, function, exposed_entities, llm_context

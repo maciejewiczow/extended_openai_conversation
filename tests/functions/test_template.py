@@ -5,6 +5,7 @@ import pytest
 # Import Tools and test helpers
 from custom_components.extended_openai_conversation.functions import TemplateFunction
 from homeassistant.core import State
+from homeassistant.helpers.template import Template
 from tests.helpers import prepare_function_tool_from_yaml
 
 
@@ -71,3 +72,71 @@ class TestTemplateFunctionYaml:
         # Should not include cost when show_cost is False
         assert "800" in result or "800.0" in result
         assert "5.0" in result or "5" in result
+
+    async def test_template_context_is_namespaced(self, hass, function, llm_context):
+        """Expose request context without shadowing function arguments."""
+        llm_context.device_id = "device-123"
+        entities = [{"entity_id": "light.living_room"}]
+        arguments = {
+            "current_device_id": "argument-device",
+            "exposed_entities": "argument-entities",
+        }
+        function_config = {
+            "value_template": Template(
+                "{{ extended_openai_context.current_device_id }}|"
+                "{{ current_device_id }}|"
+                "{{ extended_openai_context.exposed_entities[0].entity_id }}|"
+                "{{ exposed_entities }}",
+                hass,
+            )
+        }
+
+        result = await function.execute(
+            hass, function_config, arguments, llm_context, entities
+        )
+
+        assert (
+            result == "device-123|argument-device|light.living_room|argument-entities"
+        )
+        assert arguments == {
+            "current_device_id": "argument-device",
+            "exposed_entities": "argument-entities",
+        }
+
+    async def test_template_context_collision_preserves_argument(
+        self, hass, function, llm_context, exposed_entities
+    ):
+        """Keep an explicit function argument with the namespace name."""
+        arguments = {"extended_openai_context": {"current_device_id": "argument"}}
+        function_config = {
+            "value_template": Template(
+                "{{ extended_openai_context.current_device_id }}", hass
+            )
+        }
+
+        result = await function.execute(
+            hass, function_config, arguments, llm_context, exposed_entities
+        )
+
+        assert result == "argument"
+        assert arguments == {
+            "extended_openai_context": {"current_device_id": "argument"}
+        }
+
+    async def test_template_context_is_per_call(self, hass, function, llm_context):
+        """Use each call's context, including absent device and entities."""
+        function_config = {
+            "value_template": Template(
+                "{{ extended_openai_context.current_device_id }}|"
+                "{{ extended_openai_context.exposed_entities | length }}",
+                hass,
+            )
+        }
+        llm_context.device_id = "first-device"
+        first = await function.execute(
+            hass, function_config, {}, llm_context, [{"entity_id": "light.test"}]
+        )
+        second = await function.execute(hass, function_config, {}, None, [])
+
+        assert first == "first-device|1"
+        assert second == "None|0"

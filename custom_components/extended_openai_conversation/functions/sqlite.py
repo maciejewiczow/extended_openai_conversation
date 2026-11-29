@@ -16,7 +16,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import llm
 from homeassistant.helpers.template import Template
 
-from .base import Function
+from .base import Function, get_template_arguments
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -89,7 +89,9 @@ class SqliteFunction(Function):
             "exposed_entities": exposed_entities,
             "raise": self.raise_error,
         }
-        template_arguments.update(arguments)
+        template_arguments.update(
+            get_template_arguments(arguments, llm_context, exposed_entities)
+        )
 
         q = Template(query, hass).async_render(template_arguments)
         _LOGGER.info("Rendered query: %s", q)

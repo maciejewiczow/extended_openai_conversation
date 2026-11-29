@@ -17,6 +17,32 @@ class TestScriptFunctionYaml:
         """Create ScriptFunction instance."""
         return ScriptFunction()
 
+    async def test_context_in_script_variables(
+        self, hass, function, exposed_entities, llm_context
+    ):
+        llm_context.device_id = "device-123"
+        arguments = {"current_device_id": "argument"}
+        with patch(
+            "custom_components.extended_openai_conversation.functions.script.Script"
+        ) as script_class:
+            script = AsyncMock()
+            script.async_run.return_value = None
+            script_class.return_value = script
+            await function.execute(
+                hass, {"sequence": []}, arguments, llm_context, exposed_entities
+            )
+        script.async_run.assert_awaited_once_with(
+            run_variables={
+                "current_device_id": "argument",
+                "extended_openai_context": {
+                    "current_device_id": "device-123",
+                    "exposed_entities": exposed_entities,
+                },
+            },
+            context=llm_context.context,
+        )
+        assert arguments == {"current_device_id": "argument"}
+
     async def test_execute_script_from_yaml(
         self, hass, function, exposed_entities, llm_context
     ):

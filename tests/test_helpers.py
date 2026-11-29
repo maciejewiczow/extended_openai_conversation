@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock, patch
 
-from custom_components.extended_openai_conversation import helpers
+from custom_components.extended_openai_conversation_fork import helpers
 
 
 class TestGetAuthenticatedClient:
